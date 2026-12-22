@@ -14,82 +14,216 @@
 - Yayın Adresi (Ön Yüz): Yok
 - API Adresi: Yok
 
-## Dalga Kafe – Sipariş Uygulaması
+## Dalga Kafe API
 
-Dalga Kafe'nin masalardaki telefonlardan kullanılan sipariş uygulaması. Vite (Vanilla JavaScript) ile yazıldı; veriyi kendi Kafe API'mizden, döviz kurlarını Frankfurter API'sinden alır.
-
-### Ekran görüntüleri
-
-![Müşteri sekmesi](ekran-goruntuleri/musteri.png)
-
-![Yönetim sekmesi](ekran-goruntuleri/yonetim.png)
-
-### Özellikler
-
-**Müşteri sekmesi**
-
-- Ürünler ve döviz kurları sayfa açılınca `Promise.all` ile aynı anda istenir.
-- Her ürün kartında ad, açıklama, kategori, vejetaryen etiketi ve TL, avro ve dolar fiyatı (ör. `85 TL · ≈ 1,54 € · ≈ 1,67 $`) yazar; kurun tarihi listenin üstünde gösterilir.
-- Döviz isteği başarısız olursa menü yine görünür, fiyatlar yalnızca TL yazılır ve "Döviz kurları şu an alınamıyor." uyarısı çıkar.
-- Stokta olmayan ürünler soluk görünür, üzerinde "Tükendi" yazar ve sepete ekleme butonu pasiftir.
-- Kategori butonları, arama formu, "Yalnızca vejetaryen", "Yalnızca stokta olanlar" ve fiyata göre artan/azalan sıralama. Her seçim API'ye sorgu parametresi olarak gider; gönderilen istek yolu listenin üstünde yazar.
-- Sepet `localStorage`'da saklanır; adet artırma, azaltma ve çıkarma vardır. Sepetteki toplam yalnızca bilgi amaçlıdır.
-- Masa numarasıyla sipariş gönderme; başarılı olunca sunucunun hesapladığı sipariş gösterilir ve konfeti patlar, başarısız olunca sunucunun bütün hata mesajları liste halinde gösterilir.
-- Sipariş takibi: son verilen siparişin numarası kendiliğinden yazılır, durum Türkçe ve renkli gösterilir.
-
-**Yönetim sekmesi**
-
-- İstatistik kartları: ürün sayısı, ortalama fiyat, stokta olmayan ürün sayısı ve kategorilere göre ürün sayıları.
-- Ürün listesi ve ürün formu: ekleme (`POST`), düzenleme (`PUT`), onaylı silme (`DELETE`). Sunucunun denetim hataları formun üstünde liste halinde gösterilir.
-- Sipariş paneli: en yeni sipariş en üstte, durum filtresi (Tümü / Hazırlanıyor / Hazır / Teslim edildi), durumu ilerletme, iptal ve yenileme.
-
-**Genel**
-
-- Seçili sekme `localStorage`'da saklanır, sayfa yeniden açılınca son sekme açılır.
-- API'den veri gösteren her alan yükleniyor, hata, boş sonuç ve başarılı durumlarını gösterir.
-- Önce mobil tasarım, iki kırılma noktası (40rem ve 64rem), Flexbox ve Grid.
-- `localStorage` anahtarları: `odev2-sepet`, `odev2-sekme`, `odev2-sonSiparis`.
-
-### Kullanılan teknolojiler
-
-- HTML, CSS, JavaScript (ES modülleri)
-- Vite (Vanilla JavaScript şablonu)
-- `canvas-confetti` npm paketi: sayfaya bir `<canvas>` ekleyip konfeti animasyonu çizer. Sipariş başarıyla gönderilince `confetti()` fonksiyonu çağrılır.
-
-### Dış API: Frankfurter
-
-- Belgeler: https://frankfurter.dev
-- Kullanılan uç nokta (v1): `https://api.frankfurter.dev/v1/latest?base=TRY&symbols=EUR,USD`
-- Cevaptaki `rates.EUR` ve `rates.USD` değerleri 1 TL'nin karşılığıdır; `date` alanı kurun tarihidir. API anahtarı istemez.
-
-### Dosyalar
+Alanya'daki sahil kafesi Dalga Kafe'nin ürünlerini ve siparişlerini JSON dosyalarında saklayan Node.js + Express REST API'si. Ürünler `urunler.json`, siparişler `siparisler.json` dosyasında durur.
 
 | Dosya | Görevi |
 | --- | --- |
-| `src/config.js` | API adresi, kategori listesi, `localStorage` anahtarları |
-| `src/api.js` | Kendi API'mize giden bütün istekler (tek yardımcı fonksiyon: `istekGonder`) |
-| `src/doviz.js` | Frankfurter isteği |
-| `src/ekran.js` | Sayfaya çizen fonksiyonlar |
-| `src/musteri.js` | Müşteri sekmesinin olayları |
-| `src/yonetim.js` | Yönetim sekmesinin olayları |
-| `src/main.js` | Giriş: stil, sekmeler |
-| `src/style.css` | Stiller |
+| `server.js` | Yollar, CORS ayarı, 404 ve hata yakalayıcı |
+| `depo.js` | `readFile` / `writeFile` ile `urunleriOku`, `urunleriYaz`, `siparisleriOku`, `siparisleriYaz` |
+| `denetim.js` | `KATEGORILER`, `urunDenetle`, `siparisDenetle` |
+| `urunler.json` | 20 ürün (4 kategori, her kategoride 5 ürün, 2'si stokta yok) |
+| `siparisler.json` | Siparişler (başlangıçta boş dizi) |
 
-### Kendi bilgisayarında çalıştırma
+## Kendi bilgisayarında çalıştırma
 
 ```bash
 npm install
 npm run dev
 ```
 
-Uygulama `http://localhost:5173` adresinde açılır. `npm run dev` ile çalışırken uygulama `http://localhost:3000` adresindeki yerel API'yi kullanır; bu yüzden API projesi de `npm run dev` ile çalışıyor olmalı. Yayın için:
+Sunucu `http://localhost:3000` adresinde açılır (`process.env.PORT` varsa o port kullanılır). `npm start` dosya değişikliklerini izlemeden çalıştırır; Render bu komutu kullanır.
 
-```bash
-npm run build
+CORS yalnızca iki kökene izin verir: GitHub Pages adresi (`https://kullaniciadi.github.io`) ve Vite geliştirme sunucusu (`http://localhost:5173`). Bu adresler `server.js` içindeki `IZINLI_KOKENLER` dizisindedir.
+
+## Yollar
+
+Hatalı isteklerin cevabı her zaman `{ "hata": "...", "ayrintilar": ["..."] }` biçimindedir. `ayrintilar` yalnızca `POST` ve `PUT` gövdesinin denetim hatalarında bulunur.
+
+| Yöntem | Yol | Sorgu parametreleri / gövde | Başarılı | Hatalı |
+| --- | --- | --- | --- | --- |
+| GET | `/` | – | 200 | – |
+| GET | `/api/urunler` | `kategori`, `ara`, `vejetaryen=true`, `stokta=true`, `enFazlaFiyat`, `sirala=fiyat-artan\|fiyat-azalan` | 200 | 400 |
+| GET | `/api/urunler/istatistik` | – | 200 | – |
+| GET | `/api/urunler/:id` | – | 200 | 400, 404 |
+| POST | `/api/urunler` | `{ ad, kategori, fiyat, aciklama, vejetaryen, stokta }` | 201 | 400 |
+| PUT | `/api/urunler/:id` | `{ ad, kategori, fiyat, aciklama, vejetaryen, stokta }` (hepsi) | 200 | 400, 404 |
+| DELETE | `/api/urunler/:id` | – | 204 | 400, 404 |
+| GET | `/api/siparisler` | `durum=hazirlaniyor\|hazir\|teslim-edildi` | 200 | 400 |
+| GET | `/api/siparisler/:id` | – | 200 | 400, 404 |
+| POST | `/api/siparisler` | `{ masaNo, kalemler: [{ urunId, adet }] }` | 201 | 400 |
+| PUT | `/api/siparisler/:id` | `{ durum }` (yalnızca bir sonraki durum) | 200 | 400, 404 |
+| DELETE | `/api/siparisler/:id` | – (yalnızca `hazirlaniyor` durumunda) | 204 | 400, 404 |
+| * | Tanımlanmamış adresler | – | – | 404 |
+
+Kategoriler: `kahve`, `soguk-icecek`, `tatli`, `atistirmalik`.
+
+`enFazlaFiyat` ön yüzde kullanılmaz; tarayıcının adres çubuğundan denenebilir:
+
+- `/api/urunler?enFazlaFiyat=100` → fiyatı 100 TL'yi geçmeyen ürünler
+- `/api/urunler?kategori=tatli&enFazlaFiyat=100&sirala=fiyat-artan` → 100 TL ve altındaki tatlılar, ucuzdan pahalıya
+- `/api/urunler?enFazlaFiyat=abc` ya da `/api/urunler?enFazlaFiyat=` → 400
+
+## Örnek `fetch` kodları
+
+Aşağıdaki kodlar API adresi açıkken o sekmenin tarayıcı konsolunda çalıştırılır (başka bir sitenin sekmesinde CORS hatası alınır). `API` değişkenini kendi adresinizle değiştirin.
+
+```js
+const API = "https://bpr103-odev2-api-260053027.onrender.com";
+const goster = async (cevap) => console.log(cevap.status, cevap.status === 204 ? "(gövdesiz)" : await cevap.json());
 ```
 
-Bu komut `docs` klasörünü üretir; GitHub Pages `main` dalının `/docs` klasöründen yayınlanır. Yayındaki uygulama `src/config.js`'deki Render adresini kullanır.
+### GET /
 
-### Bilinen sınırlar
+```js
+fetch(API + "/").then(goster);
+```
 
-API, Render'ın ücretsiz planında çalışıyor. Bu planda sunucu 15 dakika istek almazsa uyur; uyuyan sunucuya gelen ilk isteğin cevabı bir dakikaya kadar sürebilir, bu sürede uygulama "Yükleniyor..." gösterir. Ayrıca ücretsiz planın diski kalıcı değildir: sunucu yeniden başlatıldığında ya da yeniden yayınlandığında `urunler.json` ve `siparisler.json` depodaki ilk hallerine döner, yani yönetimden eklenen ürünler ve verilen siparişler kaybolur. Gerçek bir uygulamada bu veriler bir veritabanında tutulurdu.
+![GET /](ekran-goruntuleri/01-kok.png)
+
+### GET /api/urunler (filtreli)
+
+```js
+fetch(API + "/api/urunler?kategori=tatli&stokta=true&sirala=fiyat-artan").then(goster);
+```
+
+![GET /api/urunler](ekran-goruntuleri/02-urunler.png)
+
+### GET /api/urunler/istatistik
+
+```js
+fetch(API + "/api/urunler/istatistik").then(goster);
+```
+
+![GET /api/urunler/istatistik](ekran-goruntuleri/03-istatistik.png)
+
+### GET /api/urunler/:id
+
+```js
+fetch(API + "/api/urunler/2").then(goster);
+```
+
+![GET /api/urunler/2](ekran-goruntuleri/04-urun.png)
+
+### POST /api/urunler
+
+```js
+fetch(API + "/api/urunler", {
+  method: "POST",
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify({ ad: "Espresso", kategori: "kahve", fiyat: 65, aciklama: "Tek shot", vejetaryen: true, stokta: true })
+}).then(goster);
+```
+
+![POST /api/urunler](ekran-goruntuleri/05-urun-ekle.png)
+
+### PUT /api/urunler/:id
+
+```js
+fetch(API + "/api/urunler/21", {
+  method: "PUT",
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify({ ad: "Espresso", kategori: "kahve", fiyat: 70, aciklama: "Çift shot", vejetaryen: true, stokta: true })
+}).then(goster);
+```
+
+![PUT /api/urunler/21](ekran-goruntuleri/06-urun-guncelle.png)
+
+### DELETE /api/urunler/:id
+
+```js
+fetch(API + "/api/urunler/21", { method: "DELETE" }).then(goster);
+```
+
+![DELETE /api/urunler/21](ekran-goruntuleri/07-urun-sil.png)
+
+### GET /api/siparisler
+
+```js
+fetch(API + "/api/siparisler?durum=hazirlaniyor").then(goster);
+```
+
+![GET /api/siparisler](ekran-goruntuleri/08-siparisler.png)
+
+### GET /api/siparisler/:id
+
+```js
+fetch(API + "/api/siparisler/1").then(goster);
+```
+
+![GET /api/siparisler/1](ekran-goruntuleri/09-siparis.png)
+
+### POST /api/siparisler
+
+```js
+fetch(API + "/api/siparisler", {
+  method: "POST",
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify({ masaNo: 12, kalemler: [{ urunId: 6, adet: 2 }, { urunId: 11, adet: 1 }] })
+}).then(goster);
+```
+
+![POST /api/siparisler](ekran-goruntuleri/10-siparis-ver.png)
+
+### PUT /api/siparisler/:id
+
+```js
+fetch(API + "/api/siparisler/1", {
+  method: "PUT",
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify({ durum: "hazir" })
+}).then(goster);
+```
+
+![PUT /api/siparisler/1](ekran-goruntuleri/11-siparis-durum.png)
+
+### DELETE /api/siparisler/:id
+
+```js
+fetch(API + "/api/siparisler/2", { method: "DELETE" }).then(goster);
+```
+
+![DELETE /api/siparisler/2](ekran-goruntuleri/12-siparis-iptal.png)
+
+## Hatalı isteklerin cevapları
+
+### Denetim hatası (400)
+
+```js
+fetch(API + "/api/urunler", {
+  method: "POST",
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify({ ad: "x", kategori: "kahve", fiyat: "85", aciklama: "", vejetaryen: true, stokta: true })
+}).then(goster);
+```
+
+![Denetim hatası](ekran-goruntuleri/13-hata-denetim-400.png)
+
+### Bulunamayan kayıt (404)
+
+```js
+fetch(API + "/api/urunler/999").then(goster);
+```
+
+![Bulunamayan kayıt](ekran-goruntuleri/14-hata-bulunamadi-404.png)
+
+### Geçersiz durum geçişi (400)
+
+```js
+fetch(API + "/api/siparisler/1", {
+  method: "PUT",
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify({ durum: "hazirlaniyor" })
+}).then(goster);
+```
+
+![Geçersiz durum geçişi](ekran-goruntuleri/15-hata-durum-400.png)
+
+### Tanımlanmamış adres (404)
+
+```js
+fetch(API + "/api/kahveler").then(goster);
+```
+
+![Tanımlanmamış adres](ekran-goruntuleri/16-hata-adres-404.png)
